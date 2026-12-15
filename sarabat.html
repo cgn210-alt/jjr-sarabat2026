@@ -230,6 +230,7 @@
       .container { padding: 0 8px; }
     }
   </style>
+<script src="https://cgn210-alt.github.io/updated.js"></script>
 </head>
 <body>
 
@@ -456,7 +457,7 @@ var POLL_INTERVAL = 8000;
 function loadData() {
   fetch(DB_URL, { cache: 'no-store' })
     .then(function(res) { if (!res.ok) throw new Error('HTTP ' + res.status); return res.json(); })
-    .then(function(data) { data = data || {}; render(data.paid || {}, data.bagCount || {}); })
+    .then(function(data) { data = data || {}; var t = data.updatedAt || (data.paid && data.paid.updatedAt); if (t) cgnUpdated(t); render(data.paid || {}, data.bagCount || {}); })
     .catch(function() { render({}, {}); });
 }
 

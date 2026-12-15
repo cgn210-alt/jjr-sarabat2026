@@ -66,6 +66,7 @@
     .toast { position:fixed; top:70px; left:50%; transform:translateX(-50%) translateY(-10px); background:#1a1916; color:#fff; font-size:13px; padding:10px 20px; border-radius:20px; opacity:0; transition:opacity 0.2s, transform 0.2s; z-index:100; white-space:nowrap; pointer-events:none; }
     .toast.show { opacity:1; transform:translateX(-50%) translateY(0); }
   </style>
+<script src="https://cgn210-alt.github.io/updated.js"></script>
 </head>
 <body>
 
@@ -219,12 +220,21 @@ window.addEventListener('load', function() {
   }
 });
 
+// 하단 '최종 수정' 표시용: 저장할 때마다 sarabat2026/updatedAt 에 시각을 남긴다(안 되면 paid 아래에)
+function touch() {
+  var t = Date.now(), db = firebase.database();
+  db.ref('sarabat2026/updatedAt').set(t)
+    .catch(function() { return db.ref('sarabat2026/paid/updatedAt').set(t); })
+    .then(function() { cgnUpdated(t); }, function() {});
+}
 function initDB() {
+  firebase.database().ref('sarabat2026/updatedAt').on('value', function(s) { if (s.val()) cgnUpdated(s.val()); }, function() {});
   _dbRef = firebase.database().ref('sarabat2026/paid');
   _dbRef.on('value', function(snap) {
     document.getElementById('statusDot').classList.add('connected');
     document.getElementById('statusText').textContent = 'Firebase 연결됨 — 클릭 시 즉시 반영';
     _paidMap = snap.val() || {};
+    if (_paidMap.updatedAt) cgnUpdated(_paidMap.updatedAt);
     renderAdmin();
   }, function(err) {
     document.getElementById('statusDot').style.background = '#c0392b';
@@ -336,7 +346,7 @@ function onToggle(key) {
   var btn = document.querySelector('.toggle-btn[data-key="' + key + '"]');
   if (btn) btn.disabled = true;
   _dbRef.child(key).set(next)
-    .then(function() { showToast(next ? '입금완료로 표시했습니다' : '입금대기로 되돌렸습니다'); })
+    .then(function() { touch(); showToast(next ? '입금완료로 표시했습니다' : '입금대기로 되돌렸습니다'); })
     .catch(function(err) { showToast('저장 실패: ' + err.message); })
     .finally(function() { if (btn) btn.disabled = false; });
 }
@@ -348,7 +358,7 @@ function onAmountChange(key, rawVal) {
   var bagCount = Math.floor(val / BAG_UNIT);
   _amountRef.child(key).set(val)
     .then(function() { return _bagRef ? _bagRef.child(key).set(bagCount) : null; })
-    .then(function() { showToast('금액이 저장되었습니다 (' + val.toLocaleString('ko-KR') + '원 · ' + bagCount + '포대)'); })
+    .then(function() { touch(); showToast('금액이 저장되었습니다 (' + val.toLocaleString('ko-KR') + '원 · ' + bagCount + '포대)'); })
     .catch(function(err) { showToast('금액 저장 실패: ' + err.message); });
 }
 
